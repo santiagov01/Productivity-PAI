@@ -17,7 +17,7 @@ DIR_DATOS = Path(R"D:\Estudio\OneDrive - Universidad de Antioquia\Estudio\PAI\Nu
 
 DIR_SALIDA = DIR_BASE / "outputs" / "EDA_telemetria_fija"
 TIPO_TELEMETRIA = "fija"
-RANGO_ARCHIVOS = "2024-01-01_to_2026-10-19"  # NOTE: Nombre de datos aparece con este sufijo.
+RANGO_ARCHIVOS = "2025-01-01_to_2026-10-21"  # NOTE: Nombre de datos aparece con este sufijo.
 COL_TIEMPO = "timestamp"  # Nombre de columna de tiempo
 COLUMNAS_METADATOS = ["departamento", "municipio", "tipo", "nombre"]
 
@@ -55,7 +55,7 @@ FINCAS = [
     ),
     Finca(
         nombre="Venecia",
-        fecha_inicio="2026-05-5",
+        fecha_inicio="2026-02-17",
         fecha_fin="2026-10-19",
         rangos={
             "Cosecha-1": ("2025-10-21", "2025-12-21"),
@@ -79,6 +79,33 @@ FINCAS = [
             "Cosecha":    ("2026-06-15", "2026-09-01"),
             "Descanso2": ("2026-09-02", "2026-10-19")
         },
+    ),
+    Finca(
+        nombre="Jair_Arias",
+        fecha_inicio="2026-02-14",
+        fecha_fin="2026-08-03",
+        rangos={
+            "Cosecha-1": ("2025-10-22", "2025-10-31"),
+            "Descanso": ("2025-11-01", "2026-02-13"),
+            "Pre-siembra": ("2026-02-14", "2026-03-15"),
+            "Vegetativa": ("2026-03-16", "2026-04-11"),
+            "Floración":  ("2026-04-12", "2026-05-24"),
+            "Cosecha":    ("2026-05-25", "2026-08-03"),
+            "Descanso2": ("2026-08-04", "2026-10-19")
+        }
+    ),
+    Finca(
+        nombre="Ciudadela_San_Jose",
+        fecha_inicio="2026-05-14",
+        fecha_fin="2026-10-19",
+        rangos={
+            "Cosecha-1": ("2025-11-18", "2026-04-22"),
+            "Descanso": ("2026-04-23", "2026-05-13"),
+            "Pre-siembra": ("2026-05-14", "2026-05-17"),
+            "Vegetativa": ("2026-05-18", "2026-06-16"),
+            "Floración":  ("2026-06-17", "2026-08-05"),
+            "Cosecha":    ("2026-08-06", "2026-10-19")
+        }
     )
 ]
 # fecha_inicio / fecha_fin = ciclo del cultivo ("Ciclo completo" en los análisis).
@@ -126,13 +153,13 @@ Mod2_tom = ['medium_conductivity_40cm', 'medium_temperature_40cm', 'medium_moist
 # =============================================================================
 # 4. CALIDAD DE DATOS Y ALARMAS (notebook 06)
 # =============================================================================
-valid_ranges = {
+VALID_RANGES = {
     "conductivity": (0, 5), "temperature": (10, 25), "pH": (3, 9),
     "radiation": (0, 1000), "moisture": (0, 100), "airTemperature": (10, 50),
     "airHumidity": (20, 100)
 }
 
-variables_mapping = {
+VARIABLES_MAPPING = {
     "top_conductivity_20cm": "conductivity",
     "medium_conductivity_40cm": "conductivity",
     "bottom_conductivity_60cm": "conductivity",
@@ -152,7 +179,7 @@ variables_mapping = {
     "Temperature 41": "temperature"
 }
 
-max_change = {
+MAX_CHANGE = {
     "conductivity": 0.8,
     "temperature": 1,
     "pH": 0.5,
@@ -185,6 +212,8 @@ RUTAS_CROPX = {
     "La_Orquidea": DIR_DATOS / "La_Orquidea" / "CropXLaOrquidea.xlsx",
     "Venecia": DIR_DATOS / "Venecia" / "CropXVenecia.xlsx",
     "Puerto_Arturo": DIR_DATOS / "Puerto_Arturo" / "CropXPuertoArturo.xlsx",
+    "Jair_Arias": DIR_DATOS / "Jair_Arias" / "CropXJair.xlsx",
+    "Ciudadela_San_Jose": DIR_DATOS / "Ciudadela_San_Jose" / "CropXCiudadela.xlsx"
 }
 COL_TIEMPO_CROPX = "Date"
 
