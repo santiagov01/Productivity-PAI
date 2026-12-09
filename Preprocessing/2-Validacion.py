@@ -34,7 +34,7 @@ pares = {
 # (p. ej. 0.001 si la conductividad 7in1 esta en uS/cm y la de CropX en dS/m)
 factor_7in1 = {"Temperatura": 1, "Humedad": 1, "Conductividad": 1}
 
-min_puntos_dia = 24     # pares validos minimos en el dia para calcular Pearson (48 = dia completo)
+min_puntos_dia = 24     # pares validos minimos en el dia para calcular Spearman (48 = dia completo)
 
 # ----- Parte 2: sistema vs 7in1
 col_voltaje = "sis_mppt_battery_voltage_V"
@@ -67,8 +67,9 @@ os.makedirs(carpeta_graficas_sistema, exist_ok=True)
 # FUNCIONES PARTE 1: 7in1 vs CropX
 # =============================================================================
 def comparar_por_dia(df, col_7in1, col_cropx, factor=1):
-    """Calcula por cada fecha la diferencia maxima, su porcentaje respecto a CropX y el Pearson de 24 h.
+    """Calcula por cada fecha la diferencia promedio, la diferencia maxima, su porcentaje respecto a CropX y el Spearman de 24 h.
 
+    La diferencia promedio conserva el signo (7in1 - CropX): positiva si la 7in1 mide mas que CropX.
     El porcentaje es |7in1 - CropX| / |CropX| x 100 en el instante de la diferencia maxima del dia.
 
     Args:
@@ -78,17 +79,19 @@ def comparar_por_dia(df, col_7in1, col_cropx, factor=1):
         factor (float): Factor que lleva la 7in1 a las unidades de CropX.
 
     Returns:
-        pd.DataFrame: Una fila por fecha con registros validos, diferencia maxima, porcentaje y Pearson 24 h.
+        pd.DataFrame: Una fila por fecha con registros validos, diferencia promedio, diferencia maxima,
+            porcentaje y Spearman 24 h.
     """
     datos = pd.DataFrame({"7in1": df[col_7in1].to_numpy() * factor, "CropX": df[col_cropx].to_numpy()},
                          index=pd.DatetimeIndex(df["Time"])).dropna()
-    # Diferencia absoluta
-    datos["dif"] = (datos["7in1"] - datos["CropX"]).abs()
+    # Diferencia con signo (para el promedio) y absoluta (para el maximo)
+    datos["dif_signo"] = datos["7in1"] - datos["CropX"]
+    datos["dif"] = datos["dif_signo"].abs()
     # Porcentaje de diferencia respecto a CropX, evitando division por cero
     datos["pct"] = (100 * datos["dif"] / datos["CropX"].abs()).replace(np.inf, np.nan)   # CropX = 0 -> sin %
     # Fechas
     fechas = pd.date_range(df["Time"].min().normalize(), df["Time"].max().normalize(), freq="D").date
-    # Agrupacion por dia y calculo de la diferencia maxima, porcentaje y Pearson
+    # Agrupacion por dia y calculo de la diferencia maxima, porcentaje y Spearman
     por_dia = datos.groupby(datos.index.date)
     momento_max = por_dia["dif"].idxmax()                  # instante de la diferencia maxima de cada dia
     # =============================================================================
@@ -96,23 +99,24 @@ def comparar_por_dia(df, col_7in1, col_cropx, factor=1):
     # =============================================================================
     diario = pd.DataFrame({
         "Registros validos": por_dia.size(),
+        "Diferencia promedio": por_dia["dif_signo"].mean(),
         "Diferencia maxima": por_dia["dif"].max(),
         # Porcentaje de diferencia
         "Porcentaje de diferencia (%)": pd.Series(datos.loc[momento_max.to_numpy(), "pct"].to_numpy(),
                                                   index=momento_max.index),
-        # Pearson diario de 24 h, solo si hay registros validos suficientes y ambas series no son constantes
-        # NOTE: Por defecto la funcion "corr" de Pandas realiza la correlacion de Pearson
-        "Pearson 24 h": por_dia.apply(lambda d: d["7in1"].corr(d["CropX"])        # serie constante -> sin Pearson
+        # Spearman diario de 24 h, solo si hay registros validos suficientes y ambas series no son constantes
+        # NOTE: Utilizar correlacion de spearman
+        "Spearman 24 h": por_dia.apply(lambda d: d["7in1"].corr(d["CropX"], method="spearman")        # serie constante -> sin Spearman
                                       if d["7in1"].std() > 0 and d["CropX"].std() > 0 else np.nan),
     }).reindex(fechas)                                     # todas las fechas, aunque no tengan datos
     # Se reemplazan los NaN de registros validos por 0 y se convierten a int
     diario["Registros validos"] = diario["Registros validos"].fillna(0).astype(int)
-    diario.loc[diario["Registros validos"] < min_puntos_dia, "Pearson 24 h"] = np.nan
+    diario.loc[diario["Registros validos"] < min_puntos_dia, "Spearman 24 h"] = np.nan
     return diario.rename_axis("Fecha")
 
 
 def graficar_par(df, nombre, col_7in1, col_cropx, diario, finca, factor=1):
-    """Grafica las dos series, la diferencia maxima diaria y el Pearson diario, y guarda un PNG.
+    """Grafica las dos series, la diferencia promedio diaria, la diferencia maxima diaria y el Spearman diario, y guarda un PNG.
 
     Args:
         df (pd.DataFrame): Dataset sincronizado con la columna "Time".
@@ -127,8 +131,8 @@ def graficar_par(df, nombre, col_7in1, col_cropx, diario, finca, factor=1):
         str: Ruta del PNG guardado.
     """
     fechas = pd.to_datetime(diario.index) + pd.Timedelta("12h")     # centrado en cada dia
-    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(12, 8), sharex=True,
-                                        gridspec_kw={"height_ratios": [2, 1, 1]})
+    fig, (ax1, ax_prom, ax2, ax3) = plt.subplots(4, 1, figsize=(12, 10), sharex=True,
+                                                 gridspec_kw={"height_ratios": [2, 1, 1, 1]})
 
     ax1.plot(df["Time"], df[col_7in1] * factor, lw=0.7, color="#0072B2", label=f"7in1 ({col_7in1})")
     ax1.plot(df["Time"], df[col_cropx], lw=0.7, color="#D55E00", label=f"CropX ({col_cropx})")
@@ -136,16 +140,22 @@ def graficar_par(df, nombre, col_7in1, col_cropx, diario, finca, factor=1):
     ax1.legend(loc="upper left", fontsize=9)
     ax1.set_title(f"{finca} - {nombre}: 7in1 vs CropX")
 
+    # Diferencia promedio con signo: azul si la 7in1 mide mas, naranja si mide menos que CropX
+    promedio = diario["Diferencia promedio"]
+    ax_prom.bar(fechas, promedio, width=0.8, color=np.where(promedio >= 0, "#0072B2", "#D55E00"))
+    ax_prom.axhline(0, color="black", lw=0.6)
+    ax_prom.set_ylabel("Dif. promedio\ndiaria\n(7in1 - CropX)")
+
     ax2.bar(fechas, diario["Diferencia maxima"], width=0.8, color="gray")
     ax2.set_ylabel("Dif. maxima\ndiaria")
 
-    ax3.plot(fechas, diario["Pearson 24 h"], marker="o", ms=3, lw=1, color="#009E73")
+    ax3.plot(fechas, diario["Spearman 24 h"], marker="o", ms=3, lw=1, color="#009E73")
     ax3.axhline(0, color="black", lw=0.6)
     ax3.set_ylim(-1.05, 1.05)
-    ax3.set_ylabel("Pearson 24 h")
+    ax3.set_ylabel("Spearman 24 h")
     ax3.xaxis.set_major_formatter(mdates.DateFormatter("%d/%m/%y"))
 
-    for ax in (ax1, ax2, ax3):
+    for ax in (ax1, ax_prom, ax2, ax3):
         ax.grid(alpha=0.3)
     fig.tight_layout()
 
@@ -335,9 +345,10 @@ for finca in fincas:
             "Variable": nombre,
             "Columna 7in1": col_7in1,
             "Columna CropX": col_cropx,
-            "Dias con Pearson": diario["Pearson 24 h"].notna().sum(),
-            "Pearson global": round((df[col_7in1] * factor).corr(df[col_cropx]), 3),
-            "Pearson diario promedio": round(diario["Pearson 24 h"].mean(), 3),
+            "Dias con Spearman": diario["Spearman 24 h"].notna().sum(),
+            "Spearman global": round((df[col_7in1] * factor).corr(df[col_cropx], method="spearman"), 3),
+            "Spearman diario promedio": round(diario["Spearman 24 h"].mean(), 3),
+            "Diferencia promedio (7in1 - CropX)": round((df[col_7in1] * factor - df[col_cropx]).mean(), 3),
             "Diferencia maxima promedio": round(diario["Diferencia maxima"].mean(), 3),
             "Porcentaje de diferencia maxima promedio (%)": round(diario["Porcentaje de diferencia (%)"].mean(), 2),
             "Fecha de la diferencia maxima": diario["Diferencia maxima"].idxmax()
