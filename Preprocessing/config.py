@@ -1,5 +1,5 @@
 # =============================================================================
-# CONFIGURACION DEL EDA DE TELEMETRIA (proyecto PAI-New)
+# CONFIGURACION DEL EDA DE TELEMETRIA
 # Todas las variables que se ajustan a mano están aquí. Los notebooks las importan con:
 #     from config import *
 # Después de editar este archivo, reinicia el kernel del notebook para que tome los cambios.
@@ -157,7 +157,7 @@ Mod2_tom = ['medium_conductivity_40cm', 'medium_temperature_40cm', 'medium_moist
 # 4. CALIDAD DE DATOS Y ALARMAS (notebook 06)
 # =============================================================================
 VALID_RANGES = {
-    "conductivity": (0, 5), "temperature": (10, 25), "pH": (3, 9),
+    "conductivity": (0, 5), "temperature": (10, 30), "pH": (3, 9),
     "radiation": (0, 1000), "moisture": (0, 100), "airTemperature": (10, 50),
     "airHumidity": (20, 100)
 }

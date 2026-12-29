@@ -1,0 +1,13 @@
+ronda,finca,conjunto,inicio,fin
+ronda_01,La_Orquidea,train,2025-12-05,2026-03-09
+ronda_01,La_Orquidea,validacion,2026-03-09,2026-04-02
+ronda_01,La_Orquidea,test,2026-04-02,2026-05-22
+ronda_01,Venecia,train,2026-05-21,2026-08-15
+ronda_01,Venecia,validacion,2026-08-15,2026-09-06
+ronda_01,Venecia,test,2026-09-06,2026-10-22
+ronda_01,Puerto_Arturo,train,2026-02-10,2026-06-04
+ronda_01,Puerto_Arturo,validacion,2026-06-04,2026-07-03
+ronda_01,Puerto_Arturo,test,2026-07-03,2026-09-02
+ronda_01,Ciudadela_San_Jose,train,2026-05-18,2026-08-14
+ronda_01,Ciudadela_San_Jose,validacion,2026-08-14,2026-09-05
+ronda_01,Ciudadela_San_Jose,test,2026-09-05,2026-10-22
